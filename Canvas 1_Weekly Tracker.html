@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-black">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weekly Habit Tracker</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tailwind Configuration for Customs -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cyan: {
+              400: '#06b6d4',
+              500: '#00f0ff',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Premium deep scrollbars and glow limits */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #000000;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+  </style>
+</head>
+<body class="min-h-full bg-black text-zinc-100 font-sans selection:bg-purple-600 selection:text-white relative pb-16">
+
+  <!-- Background Ambient Glow Gradient -->
+  <div class="absolute top-0 left-0 w-full h-full bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-zinc-900 via-black to-black pointer-events-none z-0"></div>
+
+  <!-- Custom Confirmation Dialog (Replaces native alert/confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+    <div class="bg-zinc-950 border border-zinc-800 p-6 rounded-lg max-w-sm w-full mx-4 shadow-2xl">
+      <h3 class="text-lg font-bold text-white mb-2">Delete Habit?</h3>
+      <p class="text-xs text-zinc-400 mb-6">Are you sure you want to delete this habit? Your previous completion statistics will remain intact.</p>
+      <div class="flex items-center justify-end gap-3">
+        <button id="cancel-delete-btn" class="px-4 py-2 text-xs font-bold text-zinc-400 hover:text-white transition-colors">Cancel</button>
+        <button id="confirm-delete-btn" class="px-4 py-2 text-xs font-bold bg-red-600 hover:bg-red-700 text-white rounded transition-colors">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 py-8 relative z-10">
+
+    <!-- HEADER PANEL -->
+    <header class="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 mb-8 border-b border-zinc-800">
+      <div class="flex items-center gap-3">
+        <span class="p-2.5 rounded bg-zinc-900 border border-purple-500 text-purple-400">
+          <!-- Target Icon SVG -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <circle cx="12" cy="12" r="6"></circle>
+            <circle cx="12" cy="12" r="2"></circle>
+          </svg>
+        </span>
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight text-white">Weekly Habit Tracker</h1>
+          <p class="text-xs text-zinc-400 font-medium">Track daily completion and maintain performance streaks</p>
+        </div>
+      </div>
+
+      <!-- Time Simulation Widget -->
+      <div class="bg-zinc-950 border border-zinc-800 rounded p-4 flex flex-col sm:flex-row items-center gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-3 h-3 rounded-full bg-cyan-400 animate-pulse"></div>
+          <div>
+            <div class="text-xs text-zinc-400 font-bold uppercase tracking-wider">Tracker Time Simulator</div>
+            <div class="text-sm font-bold text-white flex items-center gap-2">
+              <!-- Calendar Icon -->
+              <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <span id="simulated-date-text">Sat, Jun 27, 2026</span>
+              <span id="simulated-time-text" class="text-yellow-400 font-black">23:00 PM</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="flex items-center gap-2 border-t sm:border-t-0 sm:border-l border-zinc-800 pt-3 sm:pt-0 sm:pl-4 w-full sm:w-auto justify-between">
+          <div class="flex items-center gap-1">
+            <button id="prev-day-btn" class="p-1 hover:bg-zinc-800 rounded text-zinc-400 hover:text-white transition-colors" title="Previous Day">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <span class="text-xs bg-zinc-900 px-2 py-1 border border-zinc-800 rounded text-zinc-300 select-none">Set Date</span>
+            <button id="next-day-btn" class="p-1 hover:bg-zinc-800 rounded text-zinc-400 hover:text-white transition-colors" title="Next Day">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+          </div>
+
+          <button id="toggle-hour-btn" class="px-3 py-1 text-xs font-bold rounded transition-all bg-purple-900 text-purple-200 border border-purple-500">
+            Simulating 11:00 PM
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- METRICS DASHBOARD -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      
+      <!-- Streak Card -->
+      <div class="bg-zinc-900/40 border border-zinc-800 rounded p-5 relative">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-bold text-zinc-400 uppercase tracking-wider">Current Streak</span>
+          <span class="p-2 bg-purple-500/10 rounded text-purple-400 border border-purple-500/20">
+            <!-- Flame Icon -->
+            <svg class="w-5 h-5 fill-current text-purple-400" viewBox="0 0 24 24">
+              <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+            </svg>
+          </span>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span id="streak-value" class="text-4xl font-extrabold text-purple-400 tracking-tight">0</span>
+          <span class="text-xs text-zinc-500">consecutive days</span>
+        </div>
+        <div class="mt-3 text-xs text-zinc-400">Complete all scheduled daily habits to build the streak.</div>
+      </div>
+
+      <!-- Weekly Score Card -->
+      <div class="bg-zinc-900/40 border border-zinc-800 rounded p-5 relative">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-bold text-zinc-400 uppercase tracking-wider">Weekly Score</span>
+          <span class="p-2 bg-yellow-500/10 rounded text-yellow-400 border border-yellow-500/20">
+            <!-- Trophy Icon -->
+            <svg class="w-5 h-5 text-yellow-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+              <path d="M4 22h16"></path>
+              <path d="M10 14.66V17c0 .55-.45 1-1 1H4v2h16v-2h-5c-.55 0-1-.45-1-1v-2.34"></path>
+              <path d="M12 2a6 6 0 0 1 6 6v5a6 6 0 0 1-6 6 6 6 0 0 1-6-6V8a6 6 0 0 1 6-6z"></path>
+            </svg>
+          </span>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span id="weekly-score-value" class="text-4xl font-extrabold text-yellow-400 tracking-tight">0%</span>
+          <span class="text-xs text-zinc-500">rolling 7 days</span>
+        </div>
+        <div class="mt-3 text-xs text-zinc-400">Total completion status over the current weekly cycle.</div>
+      </div>
+
+      <!-- Today's Completion Card -->
+      <div class="bg-zinc-900/40 border border-zinc-800 rounded p-5 relative">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-bold text-zinc-400 uppercase tracking-wider">Today's Completions</span>
+          <span class="p-2 bg-cyan-500/10 rounded text-cyan-400 border border-cyan-500/20">
+            <!-- Crosshair Target Icon -->
+            <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="22" y1="12" x2="18" y2="12"></line>
+              <line x1="6" y1="12" x2="2" y2="12"></line>
+              <line x1="12" y1="6" x2="12" y2="2"></line>
+              <line x1="12" y1="22" x2="12" y2="18"></line>
+            </svg>
+          </span>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span id="today-completion-ratio" class="text-4xl font-extrabold text-cyan-400 tracking-tight">0</span>
+          <span class="text-xl text-zinc-600">/</span>
+          <span id="today-total-ratio" class="text-2xl font-bold text-zinc-400">0</span>
+        </div>
+        <div class="mt-4 w-full bg-zinc-950 rounded-full h-2 overflow-hidden border border-zinc-850">
+          <div id="today-progress-bar" class="bg-cyan-400 h-full rounded transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Today's Radial Progress (Placed next to completions card) -->
+      <div class="bg-zinc-900/40 border border-zinc-800 rounded p-5 flex flex-col items-center justify-center text-center">
+        <span class="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Completion Ratio</span>
+        <div class="relative inline-flex items-center justify-center">
+          <svg class="w-24 h-24 transform -rotate-90">
+            <circle cx="48" cy="48" r="38" stroke="currentColor" stroke-width="8" class="text-zinc-800" fill="transparent" />
+            <circle id="radial-progress-indicator" cx="48" cy="48" r="38" stroke="currentColor" stroke-width="8" class="text-purple-500 transition-all duration-500" stroke-dasharray="238.76" stroke-dashoffset="238.76" stroke-linecap="round" fill="transparent" />
+          </svg>
+          <div class="absolute text-center">
+            <span id="radial-percentage-text" class="text-base font-black text-white">0%</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- TABS NAVIGATION -->
+    <nav class="flex items-center border-b border-zinc-800 mb-6">
+      <button id="tab-today-btn" class="px-5 py-3 text-sm font-bold tracking-wide border-b-2 border-purple-500 text-purple-400 transition-all duration-200">
+        Today's Log
+      </button>
+      <button id="tab-weekly-btn" class="px-5 py-3 text-sm font-bold tracking-wide border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition-all duration-200">
+        Weekly Grid
+      </button>
+      <button id="tab-insights-btn" class="px-5 py-3 text-sm font-bold tracking-wide border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition-all duration-200">
+        Habit Creator & Manager
+      </button>
+    </nav>
+
+    <!-- TAB 1: TODAY'S LOGS -->
+    <section id="tab-today" class="space-y-4 mb-8">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-zinc-200">
+          Today's Target Routines
+          <span id="today-day-label" class="text-xs font-normal text-zinc-500 ml-2">(Saturday)</span>
+        </h3>
+        <span id="today-count-badge" class="text-xs text-zinc-400 bg-zinc-900 border border-zinc-800 px-3 py-1 rounded-full">0 habits scheduled</span>
+      </div>
+
+      <!-- Container where current routines are dynamically loaded -->
+      <div id="today-list-container" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 2: WEEKLY GRID -->
+    <section id="tab-weekly" class="space-y-6 mb-8 hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h3 class="text-lg font-bold text-zinc-200">Weekly Matrix</h3>
+          <p class="text-xs text-zinc-400">Click cells to log completions for any day of the cycle</p>
+        </div>
+        <div class="flex items-center gap-3 text-xs text-zinc-400 bg-zinc-900/60 p-2 border border-zinc-800 rounded">
+          <span class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded bg-zinc-950 border border-zinc-800"></span> Pending
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded bg-purple-500"></span> Completed
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded bg-zinc-950 border border-dashed border-zinc-800/40"></span> N/A
+          </span>
+        </div>
+      </div>
+
+      <div class="bg-zinc-900/40 border border-zinc-850 rounded overflow-hidden shadow-xl">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr id="weekly-table-header" class="border-b border-zinc-800 bg-zinc-900/65">
+                <!-- Headers added by JS -->
+              </tr>
+            </thead>
+            <tbody id="weekly-table-body" class="divide-y divide-zinc-800/60">
+              <!-- Content loaded by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: HABIT MANAGEMENT & CREATOR -->
+    <section id="tab-insights" class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8 hidden">
+      <!-- Create Form -->
+      <div class="bg-zinc-900/40 border border-zinc-800 rounded p-6 h-fit">
+        <h3 class="text-base font-bold text-zinc-200 mb-4 flex items-center gap-2">
+          <!-- Plus Icon -->
+          <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>Create Custom Habit</span>
+        </h3>
+
+        <form id="create-habit-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Habit Name</label>
+            <input
+              type="text"
+              id="habit-name-input"
+              placeholder="e.g. Exercise, Log Meals, Code"
+              class="w-full bg-zinc-950 border border-zinc-850 rounded px-4 py-2.5 text-sm focus:outline-none focus:border-purple-500 text-zinc-200 transition-colors placeholder:text-zinc-650"
+              required
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Category</label>
+            <select
+              id="habit-category-select"
+              class="w-full bg-zinc-950 border border-zinc-850 rounded px-3 py-2.5 text-sm focus:outline-none focus:border-purple-500 text-zinc-350 transition-colors"
+            >
+              <option value="Health">Health ⚡</option>
+              <option value="Mind">Mind 🧘</option>
+              <option value="Work">Work 💼</option>
+              <option value="Learning">Learning 📚</option>
+            </select>
+          </div>
+
+          <!-- Day Selection -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-bold text-zinc-400 uppercase tracking-wider">Schedule Days</label>
+              <button
+                type="button"
+                id="select-all-days-btn"
+                class="text-[10px] text-purple-400 font-bold hover:underline"
+              >
+                Select All
+              </button>
+            </div>
+            
+            <div id="day-selector-grid" class="grid grid-cols-7 gap-1 bg-zinc-950 p-2 rounded border border-zinc-850">
+              <!-- Monday to Sunday single character triggers loaded via JS -->
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="w-full mt-2 bg-cyan-500 text-black py-2.5 rounded font-bold text-sm shadow transition-all flex items-center justify-center gap-2 hover:opacity-95 active:scale-[0.98]"
+          >
+            <!-- Plus Icon -->
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>Save Habit</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Active Library List -->
+      <div class="lg:col-span-2 space-y-4">
+        <h3 class="text-base font-bold text-zinc-200">Active Habit Library (<span id="library-count">0</span>)</h3>
+        <div id="library-container" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- 11:00 PM DAILY REPORT BANNER (RENDERED LAST AT THE BOTTOM) -->
+    <section id="checkin-report-card" class="mt-8 rounded border border-zinc-850 shadow-2xl relative bg-zinc-950 hidden overflow-hidden">
+      <div class="absolute top-0 left-0 w-1.5 h-full bg-purple-500"></div>
+      
+      <div class="p-6 bg-zinc-900/10">
+        <div class="flex items-start justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div id="report-icon-container" class="p-2 rounded bg-purple-500/10 text-purple-400">
+              <!-- Loaded Dynamically -->
+            </div>
+            <div>
+              <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                <span>11:00 PM Daily Check-In Report</span>
+                <span class="text-[10px] font-bold px-2.5 py-0.5 rounded bg-zinc-900 text-zinc-400 border border-zinc-800">Status Check</span>
+              </h2>
+              <p id="report-date-string" class="text-xs text-zinc-500">Reviewing scheduled routines for Sat, Jun 27, 2026</p>
+            </div>
+          </div>
+          
+          <button id="close-report-btn" class="text-zinc-500 hover:text-zinc-300 p-1 bg-zinc-900 border border-zinc-800 rounded transition-all" title="Close Report">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+
+        <!-- Breakdown Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6 pt-6 border-t border-zinc-800">
+          
+          <!-- Motivation Header -->
+          <div class="flex flex-col justify-center">
+            <span id="report-title-label" class="text-sm font-bold uppercase tracking-wider mb-2 text-purple-400">
+              Pending Activities Remain
+            </span>
+            <p id="report-message-body" class="text-xs text-zinc-300 leading-relaxed">
+              Check in to see your daily habits breakdown.
+            </p>
+          </div>
+
+          <!-- Completed List -->
+          <div class="bg-zinc-950 border border-zinc-850 rounded p-4">
+            <span class="text-xs font-bold text-zinc-400 uppercase tracking-widest block mb-2 text-cyan-400">
+              Completed (<span id="report-completed-count">0</span>)
+            </span>
+            <ul id="report-completed-list" class="space-y-1.5"></ul>
+          </div>
+
+          <!-- Pending List -->
+          <div class="bg-zinc-950 border border-zinc-850 rounded p-4">
+            <span class="text-xs font-bold text-zinc-400 uppercase tracking-widest block mb-2 text-yellow-400">
+              Remaining (<span id="report-pending-count">0</span>)
+            </span>
+            <ul id="report-pending-list" class="space-y-1.5"></ul>
+          </div>
+
+        </div>
+
+        <!-- Dynamic Quote Panel -->
+        <div class="mt-4 flex items-center gap-2 bg-zinc-950 rounded p-3 border border-zinc-850">
+          <span id="report-quote-body" class="text-xs text-zinc-400 italic">
+            "Execution is the driver of high performance habits."
+          </span>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Core Javascript Implementation -->
+  <script>
+    // PRESET BASE HABITS
+    const DEFAULT_HABITS = [
+      { id: '1', name: 'Morning Stretch & Exercise', days: [1, 2, 3, 4, 5], category: 'Health' },
+      { id: '2', name: 'Drink 8 Cups of Water', days: [0, 1, 2, 3, 4, 5, 6], category: 'Health' },
+      { id: '3', name: 'Read Professional/Technical Book', days: [0, 1, 2, 3, 4, 5, 6], category: 'Learning' },
+      { id: '4', name: 'Focus Work Block (90 Minutes)', days: [1, 3, 5], category: 'Work' },
+      { id: '5', name: 'Evening Reflection & Planning', days: [0, 1, 2, 3, 4, 5, 6], category: 'Mind' },
+    ];
+
+    const CATEGORIES = {
+      Health: { color: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20', icon: '⚡' },
+      Mind: { color: 'bg-purple-500/10 text-purple-400 border-purple-500/20', icon: '🧘' },
+      Work: { color: 'bg-zinc-800 text-zinc-400 border-zinc-700', icon: '💼' },
+      Learning: { color: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20', icon: '📚' },
+    };
+
+    const WEEKDAYS = [
+      { label: 'Sunday', short: 'Sun', value: 0 },
+      { label: 'Monday', short: 'Mon', value: 1 },
+      { label: 'Tuesday', short: 'Tue', value: 2 },
+      { label: 'Wednesday', short: 'Wed', value: 3 },
+      { label: 'Thursday', short: 'Thu', value: 4 },
+      { label: 'Friday', short: 'Fri', value: 5 },
+      { label: 'Saturday', short: 'Sat', value: 6 },
+    ];
+
+    // IN-MEMORY / LOCAL STORAGE STATE
+    let habits = JSON.parse(localStorage.getItem('weekly_habits_focused')) || DEFAULT_HABITS;
+    let completions = JSON.parse(localStorage.getItem('habit_completions_focused')) || {};
+    
+    // If completions are completely empty, seed standard mock log entries
+    if (Object.keys(completions).length === 0) {
+      const today = new Date();
+      for (let i = 1; i <= 3; i++) {
+        const d = new Date();
+        d.setDate(today.getDate() - i);
+        const dStr = d.toISOString().split('T')[0];
+        const dayOfWeek = d.getDay();
+        
+        const activeIds = habits.filter(h => h.days.includes(dayOfWeek)).map(h => h.id);
+        if (i === 2) {
+          completions[dStr] = activeIds; // perfect mock day
+        } else {
+          completions[dStr] = activeIds.slice(0, Math.max(1, activeIds.length - 1));
+        }
+      }
+      localStorage.setItem('habit_completions_focused', JSON.stringify(completions));
+    }
+
+    // SIMULATED DATE/TIME INITIALIZATION
+    let simulatedTime = {
+      date: new Date(),
+      hour: 23, // Initialize at 11:00 PM for initial showcase of end-of-day check-in
+      minute: 0,
+      isManual: true
+    };
+
+    let activeTab = 'today';
+    let showNotification = true;
+    let dismissedForDay = '';
+    let habitIdToDelete = null;
+
+    // DAY SELECTOR STATE (For habit creation form)
+    let creatorSelectedDays = [1, 2, 3, 4, 5]; // Mon-Fri by default
+
+    // SYNC STATE TO LOCAL STORAGE
+    function saveState() {
+      localStorage.setItem('weekly_habits_focused', JSON.stringify(habits));
+      localStorage.setItem('habit_completions_focused', JSON.stringify(completions));
+    }
+
+    // DATE/TIME MATH HELPERS
+    function getSimulatedDateKey(dateObj) {
+      return dateObj.toISOString().split('T')[0];
+    }
+
+    // STATE GETTERS
+    function getTodaysHabits(dateObj) {
+      const dayOfWeek = dateObj.getDay();
+      return habits.filter(h => h.days.includes(dayOfWeek));
+    }
+
+    function getTodaysCompletions(dateKeyStr) {
+      return completions[dateKeyStr] || [];
+    }
+
+    // MAIN COMPUTED STATS COMPILER
+    function compileStats() {
+      const currentSimDate = new Date(simulatedTime.date);
+      let totalScheduled = 0;
+      let totalDone = 0;
+
+      // 1. Calculate past rolling 7 days score
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(currentSimDate);
+        d.setDate(d.getDate() - i);
+        const dStr = getSimulatedDateKey(d);
+        const dDay = d.getDay();
+
+        const activeHabits = habits.filter(h => h.days.includes(dDay));
+        totalScheduled += activeHabits.length;
+
+        const doneIds = completions[dStr] || [];
+        const activeDoneCount = doneIds.filter(id => activeHabits.some(h => h.id === id)).length;
+        totalDone += activeDoneCount;
+      }
+      const weeklyScore = totalScheduled > 0 ? Math.round((totalDone / totalScheduled) * 100) : 100;
+
+      // 2. Streaks Calculator
+      let currentStreak = 0;
+      let checkingDate = new Date(currentSimDate);
+
+      // Determine if we include today in checking sequence
+      const todayActive = habits.filter(h => h.days.includes(checkingDate.getDay()));
+      const todayDone = completions[getSimulatedDateKey(checkingDate)] || [];
+      const isTodayPerfect = todayActive.length > 0 && todayActive.every(h => todayDone.includes(h.id));
+
+      if (isTodayPerfect || simulatedTime.hour >= 23) {
+        // Evaluate today
+      } else {
+        // Start evaluates from yesterday back
+        checkingDate.setDate(checkingDate.getDate() - 1);
+      }
+
+      while (true) {
+        const dStr = getSimulatedDateKey(checkingDate);
+        const dDay = checkingDate.getDay();
+        const dayActive = habits.filter(h => h.days.includes(dDay));
+
+        if (dayActive.length === 0) {
+          checkingDate.setDate(checkingDate.getDate() - 1);
+          if (currentStreak > 365) break;
+          continue;
+        }
+
+        const dayDone = completions[dStr] || [];
+        const isPerfect = dayActive.every(h => dayDone.includes(h.id));
+
+        if (isPerfect) {
+          currentStreak++;
+          checkingDate.setDate(checkingDate.getDate() - 1);
+        } else {
+          break; // streak broke
+        }
+      }
+
+      const activeToday = getTodaysHabits(currentSimDate);
+      const completionsToday = getTodaysCompletions(getSimulatedDateKey(currentSimDate));
+
+      return {
+        weeklyScore,
+        currentStreak,
+        totalScheduledToday: activeToday.length,
+        totalCompletedToday: completionsToday.length
+      };
+    }
+
+    // MAIN DOM RENDER ROUTINE
+    function renderApp() {
+      const stats = compileStats();
+      const currentSimDate = new Date(simulatedTime.date);
+      const curDateKey = getSimulatedDateKey(currentSimDate);
+      const dayOfWeek = currentSimDate.getDay();
+
+      // Update Simulated Clock DOM Elements
+      document.getElementById('simulated-date-text').textContent = currentSimDate.toLocaleDateString('en-US', {
+        weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'
+      });
+      document.getElementById('simulated-time-text').textContent = `${String(simulatedTime.hour).padStart(2, '0')}:00 ${simulatedTime.hour >= 12 ? 'PM' : 'AM'}`;
+      
+      const toggleBtn = document.getElementById('toggle-hour-btn');
+      if (simulatedTime.hour === 23) {
+        toggleBtn.textContent = 'Simulating 11:00 PM';
+        toggleBtn.className = 'px-3 py-1 text-xs font-bold rounded transition-all bg-purple-900 text-purple-200 border border-purple-500';
+      } else {
+        toggleBtn.textContent = 'Simulating 9:00 AM';
+        toggleBtn.className = 'px-3 py-1 text-xs font-bold rounded transition-all bg-zinc-900 border border-zinc-800 hover:bg-zinc-850 text-zinc-300';
+      }
+
+      // Update Dashboard Stats Card values
+      document.getElementById('streak-value').textContent = stats.currentStreak;
+      document.getElementById('weekly-score-value').textContent = `${stats.weeklyScore}%`;
+      document.getElementById('today-completion-ratio').textContent = stats.totalCompletedToday;
+      document.getElementById('today-total-ratio').textContent = stats.totalScheduledToday;
+
+      // Update Progress Bars
+      const progressPercent = stats.totalScheduledToday > 0 ? (stats.totalCompletedToday / stats.totalScheduledToday) * 100 : 0;
+      document.getElementById('today-progress-bar').style.width = `${progressPercent}%`;
+
+      // Update Radial Graph Circular Offset (Circumference calculation approx: 2 * PI * 38 = 238.76)
+      const circumference = 2 * Math.PI * 38;
+      const offset = circumference * (1 - (stats.totalScheduledToday > 0 ? stats.totalCompletedToday / stats.totalScheduledToday : 0));
+      document.getElementById('radial-progress-indicator').style.strokeDashoffset = offset;
+      document.getElementById('radial-percentage-text').textContent = `${Math.round(progressPercent)}%`;
+
+      // Render Active Tab Content
+      renderTodayLogTab(curDateKey, currentSimDate);
+      renderWeeklyGridTab(curDateKey, currentSimDate);
+      renderInsightsTab();
+
+      // Render Nightly Report Card at the absolute bottom
+      renderNightlyReport(curDateKey, currentSimDate, stats);
+    }
+
+    // TAB 1 RENDER: TODAY LOGS
+    function renderTodayLogTab(curDateKey, currentSimDate) {
+      const todayDayLabel = document.getElementById('today-day-label');
+      todayDayLabel.textContent = `(${WEEKDAYS[currentSimDate.getDay()].label})`;
+
+      const todaysActive = getTodaysHabits(currentSimDate);
+      const todaysDone = getTodaysCompletions(curDateKey);
+      
+      document.getElementById('today-count-badge').textContent = `${todaysActive.length} habits scheduled`;
+
+      const listContainer = document.getElementById('today-list-container');
+      listContainer.innerHTML = '';
+
+      if (todaysActive.length === 0) {
+        listContainer.innerHTML = `
+          <div class="bg-zinc-900/20 border border-dashed border-zinc-800 rounded p-10 text-center">
+            <p class="text-zinc-300 font-bold mb-1">No habits scheduled for today.</p>
+            <p class="text-xs text-zinc-500 max-w-sm mx-auto">
+              Go to Habit Creator & Manager to assign habits to ${WEEKDAYS[currentSimDate.getDay()].label}, or utilize this time for recovery.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      todaysActive.forEach(habit => {
+        const isCompleted = todaysDone.includes(habit.id);
+        const catObj = CATEGORIES[habit.category] || { color: 'bg-zinc-800 text-zinc-400 border-zinc-700', icon: '📝' };
+
+        const row = document.createElement('div');
+        row.className = `p-4 rounded border transition-all flex items-center justify-between ${
+          isCompleted 
+            ? 'bg-purple-950/10 border-purple-900/30' 
+            : 'bg-zinc-900/40 border-zinc-800/80 hover:border-zinc-750'
+        }`;
+
+        row.innerHTML = `
+          <div class="flex items-center gap-4">
+            <!-- Dynamic Custom Checkbox -->
+            <button
+              onclick="handleToggleHabit('${habit.id}', '${curDateKey}')"
+              class="w-6 h-6 rounded border flex items-center justify-center transition-all ${
+                isCompleted 
+                  ? 'bg-purple-500 border-purple-400 text-white' 
+                  : 'border-zinc-750 hover:border-purple-500 bg-zinc-950'
+              }"
+            >
+              ${isCompleted ? `
+                <svg class="w-4 h-4 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              ` : ''}
+            </button>
+
+            <div>
+              <span class="font-semibold text-sm block ${isCompleted ? 'text-zinc-500 line-through' : 'text-zinc-100'}">
+                ${habit.name}
+              </span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border inline-block mt-1 ${catObj.color}">
+                ${catObj.icon} ${habit.category}
+              </span>
+            </div>
+          </div>
+
+          <button
+            onclick="handleToggleHabit('${habit.id}', '${curDateKey}')"
+            class="text-xs font-bold px-3 py-1.5 rounded transition-all ${
+              isCompleted 
+                ? 'bg-zinc-800 text-zinc-400 hover:bg-zinc-750' 
+                : 'bg-cyan-500 text-black hover:opacity-90'
+            }"
+          >
+            ${isCompleted ? 'Redo' : 'Complete'}
+          </button>
+        `;
+        listContainer.appendChild(row);
+      });
+    }
+
+    // Toggle Habit Helper Triggered from Global Click
+    window.handleToggleHabit = function(habitId, dateString) {
+      const current = completions[dateString] || [];
+      const updated = current.includes(habitId)
+        ? current.filter(id => id !== habitId)
+        : [...current, habitId];
+      
+      completions[dateString] = updated;
+      saveState();
+      renderApp();
+    };
+
+    // TAB 2 RENDER: WEEKLY MATRIX
+    function renderWeeklyGridTab(curDateKey, currentSimDate) {
+      // 1. Render Table Headers dynamically mapping the active 7-day offset
+      const headerRow = document.getElementById('weekly-table-header');
+      headerRow.innerHTML = `<th class="p-4 text-xs font-bold text-zinc-400 uppercase tracking-wider min-w-[200px]">Habit</th>`;
+      
+      WEEKDAYS.forEach(day => {
+        const isCurrentDay = currentSimDate.getDay() === day.value;
+        const th = document.createElement('th');
+        th.className = 'p-4 text-center min-w-[80px]';
+        th.innerHTML = `
+          <div class="text-xs font-bold text-zinc-200">${day.short}</div>
+          <div class="text-[9px] font-bold mt-1 inline-block px-2 py-0.5 rounded-full ${
+            isCurrentDay ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' : 'text-zinc-500'
+          }">
+            ${isCurrentDay ? 'Today' : 'Cycle'}
+          </div>
+        `;
+        headerRow.appendChild(th);
+      });
+
+      // 2. Render Table Body Rows
+      const tableBody = document.getElementById('weekly-table-body');
+      tableBody.innerHTML = '';
+
+      if (habits.length === 0) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td colspan="8" class="p-8 text-center text-zinc-500 text-xs italic">
+            No active habits in your scheduler. Go to Habit Creator & Manager to begin.
+          </td>
+        `;
+        tableBody.appendChild(tr);
+        return;
+      }
+
+      habits.forEach(habit => {
+        const catObj = CATEGORIES[habit.category] || { icon: '📝' };
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-zinc-900/10 transition-colors';
+
+        let cellsHtml = `
+          <td class="p-4">
+            <span class="text-sm font-bold text-zinc-200 block">${habit.name}</span>
+            <span class="text-[10px] text-zinc-500 font-semibold inline-block mt-1">
+              ${catObj.icon} ${habit.category}
+            </span>
+          </td>
+        `;
+
+        WEEKDAYS.forEach(day => {
+          const isScheduled = habit.days.includes(day.value);
+          
+          // Calculate grid offset date
+          const offset = day.value - currentSimDate.getDay();
+          const gridDate = new Date(currentSimDate);
+          gridDate.setDate(gridDate.getDate() + offset);
+          const gridDateStr = getSimulatedDateKey(gridDate);
+          
+          const isDone = (completions[gridDateStr] || []).includes(habit.id);
+
+          if (isScheduled) {
+            cellsHtml += `
+              <td class="p-4 text-center">
+                <button
+                  onclick="handleToggleHabit('${habit.id}', '${gridDateStr}')"
+                  class="mx-auto w-8 h-8 rounded flex items-center justify-center transition-all ${
+                    isDone 
+                      ? 'bg-purple-500 text-white shadow-md' 
+                      : 'bg-zinc-950 border border-zinc-800 hover:border-zinc-650 text-zinc-700'
+                  }"
+                  title="Toggle completion"
+                >
+                  ${isDone ? `
+                    <svg class="w-4 h-4 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                  ` : '<span class="text-xs text-zinc-750">·</span>'}
+                </button>
+              </td>
+            `;
+          } else {
+            cellsHtml += `
+              <td class="p-4 text-center">
+                <div class="mx-auto w-8 h-8 rounded bg-zinc-950 border border-dashed border-zinc-900 flex items-center justify-center text-zinc-800 select-none">
+                  <span class="text-xs">-</span>
+                </div>
+              </td>
+            `;
+          }
+        });
+
+        tr.innerHTML = cellsHtml;
+        tableBody.appendChild(tr);
+      });
+    }
+
+    // TAB 3 RENDER: HABIT CREATOR & MANAGER
+    function renderInsightsTab() {
+      // 1. Render active library
+      document.getElementById('library-count').textContent = habits.length;
+      const libraryContainer = document.getElementById('library-container');
+      libraryContainer.innerHTML = '';
+
+      if (habits.length === 0) {
+        libraryContainer.innerHTML = `
+          <div class="p-6 text-center text-zinc-500 border border-zinc-850 rounded text-xs bg-zinc-950/20 italic">
+            Your habit library is completely empty. Create a custom habit on the left to start tracing!
+          </div>
+        `;
+      } else {
+        habits.forEach(habit => {
+          const catObj = CATEGORIES[habit.category] || { color: 'bg-zinc-850 text-zinc-400 border-zinc-700', icon: '📝' };
+          
+          // Form mini schedule indicators row
+          let miniDaysHtml = '';
+          WEEKDAYS.forEach(day => {
+            const isScheduled = habit.days.includes(day.value);
+            miniDaysHtml += `
+              <span class="text-[9px] font-bold px-1 rounded ${
+                isScheduled ? 'bg-purple-500/20 text-purple-300' : 'text-zinc-700 bg-zinc-950'
+              }">
+                ${day.short[0]}
+              </span>
+            `;
+          });
+
+          const item = document.createElement('div');
+          item.className = 'p-4 rounded bg-zinc-900/40 border border-zinc-800 flex items-center justify-between gap-4 hover:border-zinc-750 transition-all';
+          item.innerHTML = `
+            <div>
+              <h4 class="font-bold text-zinc-200 text-sm">${habit.name}</h4>
+              <div class="flex items-center gap-2 mt-2">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${catObj.color}">
+                  ${catObj.icon} ${habit.category}
+                </span>
+                <div class="flex gap-0.5 ml-2">
+                  ${miniDaysHtml}
+                </div>
+              </div>
+            </div>
+
+            <button
+              onclick="triggerDeleteDialog('${habit.id}')"
+              class="p-2 text-zinc-500 hover:text-red-400 bg-zinc-950 rounded border border-zinc-850 hover:border-red-900/40 transition-all"
+              title="Delete Habit"
+            >
+              <!-- Trash Icon -->
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                <line x1="10" y1="11" x2="10" y2="17"></line>
+                <line x1="14" y1="11" x2="14" y2="17"></line>
+              </svg>
+            </button>
+          `;
+          libraryContainer.appendChild(item);
+        });
+      }
+
+      // 2. Render Form Day Picker selector grid
+      const daySelectorGrid = document.getElementById('day-selector-grid');
+      daySelectorGrid.innerHTML = '';
+      WEEKDAYS.forEach(day => {
+        const isSelected = creatorSelectedDays.includes(day.value);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.onclick = () => toggleCreatorDay(day.value);
+        button.className = `py-2 text-xs font-bold rounded transition-all ${
+          isSelected 
+            ? 'bg-purple-500 text-white shadow' 
+            : 'text-zinc-500 hover:text-zinc-300 bg-zinc-900/60'
+        }`;
+        button.title = day.label;
+        button.textContent = day.short[0];
+        daySelectorGrid.appendChild(button);
+      });
+    }
+
+    // Creator multi-select helpers
+    function toggleCreatorDay(val) {
+      if (creatorSelectedDays.includes(val)) {
+        creatorSelectedDays = creatorSelectedDays.filter(d => d !== val);
+      } else {
+        creatorSelectedDays.push(val);
+      }
+      renderInsightsTab();
+    }
+
+    // Select/Deselect All days trigger
+    document.getElementById('select-all-days-btn').addEventListener('click', () => {
+      if (creatorSelectedDays.length === 7) {
+        creatorSelectedDays = [];
+      } else {
+        creatorSelectedDays = [0, 1, 2, 3, 4, 5, 6];
+      }
+      renderInsightsTab();
+    });
+
+    // Custom non-blocking Delete Dialogue confirmation trigger
+    window.triggerDeleteDialog = function(id) {
+      habitIdToDelete = id;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    };
+
+    // Confirm deletion action
+    document.getElementById('confirm-delete-btn').addEventListener('click', () => {
+      if (habitIdToDelete) {
+        habits = habits.filter(h => h.id !== habitIdToDelete);
+        saveState();
+        habitIdToDelete = null;
+        document.getElementById('confirm-modal').classList.add('hidden');
+        renderApp();
+      }
+    });
+
+    // Cancel deletion modal
+    document.getElementById('cancel-delete-btn').addEventListener('click', () => {
+      habitIdToDelete = null;
+      document.getElementById('confirm-modal').classList.add('hidden');
+    });
+
+    // TAB 3 FORM SUBMIT HANDLER
+    document.getElementById('create-habit-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById('habit-name-input');
+      const catSelect = document.getElementById('habit-category-select');
+
+      const name = nameInput.value.trim();
+      const category = catSelect.value;
+
+      if (!name) return;
+
+      const newHabit = {
+        id: crypto.randomUUID(),
+        name,
+        days: [...creatorSelectedDays].sort(),
+        category
+      };
+
+      habits.push(newHabit);
+      saveState();
+
+      // Reset Form fields
+      nameInput.value = '';
+      catSelect.selectedIndex = 0;
+      creatorSelectedDays = [1, 2, 3, 4, 5]; // Reset to Mon-Fri defaults
+
+      renderApp();
+    });
+
+    // 11:00 PM NIGHTLY REPORT CONTROLLER
+    function renderNightlyReport(curDateKey, currentSimDate, stats) {
+      const reportCard = document.getElementById('checkin-report-card');
+      
+      const isCheckInTime = simulatedTime.hour >= 23;
+      const hasDismissed = dismissedForDay === curDateKey;
+
+      if (isCheckInTime && !hasDismissed && showNotification) {
+        reportCard.classList.remove('hidden');
+      } else {
+        reportCard.classList.add('hidden');
+        return;
+      }
+
+      // Run check-in math & logic
+      const todaysActive = getTodaysHabits(currentSimDate);
+      const todaysDone = getTodaysCompletions(curDateKey);
+      
+      const pendingList = todaysActive.filter(h => !todaysDone.includes(h.id));
+      const completedList = todaysActive.filter(h => todaysDone.includes(h.id));
+
+      // DOM target mappings
+      document.getElementById('report-date-string').textContent = `Reviewing scheduled routines for ${currentSimDate.toLocaleDateString('en-US', {
+        weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'
+      })}`;
+
+      const iconContainer = document.getElementById('report-icon-container');
+      const titleLabel = document.getElementById('report-title-label');
+      const messageBody = document.getElementById('report-message-body');
+      const quoteBody = document.getElementById('report-quote-body');
+
+      const completedCountSpan = document.getElementById('report-completed-count');
+      const pendingCountSpan = document.getElementById('report-pending-count');
+
+      completedCountSpan.textContent = completedList.length;
+      pendingCountSpan.textContent = pendingList.length;
+
+      // Clean lists container DOM
+      const completedUl = document.getElementById('report-completed-list');
+      const pendingUl = document.getElementById('report-pending-list');
+      completedUl.innerHTML = '';
+      pendingUl.innerHTML = '';
+
+      // Populate Lists without priority metadata
+      if (completedList.length === 0) {
+        completedUl.innerHTML = `<span class="text-xs text-zinc-500 italic block">No items completed today.</span>`;
+      } else {
+        completedList.forEach(h => {
+          const li = document.createElement('li');
+          li.className = 'text-xs text-zinc-400 flex items-center gap-2';
+          li.innerHTML = `
+            <svg class="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span class="line-through text-zinc-600">${h.name}</span>
+          `;
+          completedUl.appendChild(li);
+        });
+      }
+
+      if (pendingList.length === 0) {
+        pendingUl.innerHTML = `
+          <div class="flex items-center gap-2 text-yellow-400">
+            <span class="text-xs font-bold">All activities completed!</span>
+          </div>
+        `;
+      } else {
+        pendingList.forEach(h => {
+          const li = document.createElement('li');
+          li.className = 'text-xs text-zinc-400 flex items-center gap-2';
+          li.innerHTML = `
+            <span class="w-1.5 h-1.5 rounded-full flex-shrink-0 bg-yellow-400"></span>
+            <span class="font-semibold text-zinc-200">${h.name}</span>
+          `;
+          pendingUl.appendChild(li);
+        });
+      }
+
+      // Build text payload based on performance category status
+      if (todaysActive.length === 0) {
+        iconContainer.innerHTML = `
+          <svg class="w-6 h-6 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+        `;
+        titleLabel.textContent = "No Habits Scheduled Today";
+        titleLabel.className = "text-sm font-bold uppercase tracking-wider mb-2 text-zinc-500";
+        messageBody.textContent = "Your schedule is clear for today. Rest and prepare for tomorrow's routines.";
+        quoteBody.textContent = '"Recovery is an essential element of high performance."';
+      } else if (pendingList.length === 0) {
+        iconContainer.innerHTML = `
+          <svg class="w-6 h-6 text-yellow-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
+        `;
+        titleLabel.textContent = "All Habits Completed!";
+        titleLabel.className = "text-sm font-bold uppercase tracking-wider mb-2 text-yellow-400";
+        messageBody.textContent = `Excellent performance today! You successfully completed all ${todaysActive.length} habits. Your current streak is now ${stats.currentStreak} days.`;
+        quoteBody.textContent = '"Discipline is the foundation of long-term progress."';
+      } else {
+        iconContainer.innerHTML = `
+          <svg class="w-6 h-6 text-purple-400 animate-pulse" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+        `;
+        titleLabel.textContent = "Pending Activities Remain";
+        titleLabel.className = "text-sm font-bold uppercase tracking-wider mb-2 text-purple-400";
+        messageBody.textContent = `You completed ${todaysDone.length} of your ${todaysActive.length} habits today. There are still ${pendingList.length} activities left to complete. Take action to maintain your consistency.`;
+        quoteBody.textContent = '"Focus on execution and complete your remaining tasks."';
+      }
+    }
+
+    // CLOSE REPORT MANUAL TRIGGER
+    document.getElementById('close-report-btn').addEventListener('click', () => {
+      showNotification = false;
+      dismissedForDay = getSimulatedDateKey(new Date(simulatedTime.date));
+      renderApp();
+    });
+
+    // SIMULATOR TIME CONTROL EVENT HANDLERS
+    document.getElementById('prev-day-btn').addEventListener('click', () => {
+      simulatedTime.date.setDate(simulatedTime.date.getDate() - 1);
+      // Reset notification pop state on date change if they want to evaluate next simulated day
+      showNotification = true;
+      renderApp();
+    });
+
+    document.getElementById('next-day-btn').addEventListener('click', () => {
+      simulatedTime.date.setDate(simulatedTime.date.getDate() + 1);
+      showNotification = true;
+      renderApp();
+    });
+
+    document.getElementById('toggle-hour-btn').addEventListener('click', () => {
+      simulatedTime.hour = simulatedTime.hour === 23 ? 9 : 23;
+      renderApp();
+    });
+
+    // TAB BINDINGS INTERACTION
+    const tabs = [
+      { id: 'today', btn: 'tab-today-btn', pane: 'tab-today' },
+      { id: 'weekly', btn: 'tab-weekly-btn', pane: 'tab-weekly' },
+      { id: 'insights', btn: 'tab-insights-btn', pane: 'tab-insights' }
+    ];
+
+    tabs.forEach(tab => {
+      document.getElementById(tab.btn).addEventListener('click', () => {
+        // Toggle selected styling
+        tabs.forEach(t => {
+          const b = document.getElementById(t.btn);
+          const p = document.getElementById(t.pane);
+          if (t.id === tab.id) {
+            b.className = "px-5 py-3 text-sm font-bold tracking-wide border-b-2 border-purple-500 text-purple-400 transition-all duration-200";
+            p.classList.remove('hidden');
+          } else {
+            b.className = "px-5 py-3 text-sm font-bold tracking-wide border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition-all duration-200";
+            p.classList.add('hidden');
+          }
+        });
+        activeTab = tab.id;
+        renderApp();
+      });
+    });
+
+    // INITIAL APP LAUNCH RUN
+    window.onload = function() {
+      renderApp();
+    };
+  </script>
+</body>
+</html>
